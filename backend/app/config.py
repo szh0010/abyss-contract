@@ -33,6 +33,11 @@ class Settings(BaseSettings):
     COZE_TIMEOUT_SECONDS: float = 45.0
     COZE_POLL_INTERVAL_SECONDS: float = 1.0
 
+    # ===== 微信小程序登录 =====
+    WX_APPID: str = ""
+    WX_SECRET: str = ""
+    WX_CODE2SESSION_URL: str = "https://api.weixin.qq.com/sns/jscode2session"
+
     # ===== JWT =====
     JWT_SECRET_KEY: str = "abyss-jwt-change-me-in-production"
     JWT_ALGORITHM: str = "HS256"

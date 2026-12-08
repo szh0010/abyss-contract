@@ -9,7 +9,7 @@
 """
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import String, Integer, DateTime
+from sqlalchemy import String, Integer, DateTime, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
@@ -28,6 +28,12 @@ class User(Base):
         String(50), unique=True, index=True, nullable=False
     )
     hashed_password: Mapped[str] = mapped_column(String(128), nullable=False)
+
+    # 微信小程序标识：网站老用户为空；微信登录用户写入 openid（唯一）
+    openid: Mapped[str | None] = mapped_column(
+        String(64), unique=True, index=True, nullable=True
+    )
+    unionid: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
     current_level: Mapped[int] = mapped_column(
         Integer, default=1, comment="闯关进度（1 = 第 1 关）"

@@ -15,6 +15,7 @@ from app.services.auth_service import (
     hash_password,
     verify_password,
 )
+from app.services.wechat_service import login_by_wechat, WechatLoginError
 
 
 router = APIRouter(prefix="/api/auth", tags=["鉴权"])
@@ -31,6 +32,12 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class WechatLoginRequest(BaseModel):
+    """小程序一键登录：wx.login 拿到的 code，可选首登昵称。"""
+    code: str = Field(..., min_length=1, max_length=128)
+    nick_name: str | None = Field(default=None, max_length=50)
+
+
 class UserPublic(BaseModel):
     id: str
     username: str
@@ -42,6 +49,7 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserPublic
+    is_new: bool = False
 
 
 # ===== Routes =====
@@ -106,4 +114,32 @@ async def me(current: Annotated[User, Depends(get_current_user)]):
         username=current.username,
         current_level=current.current_level,
         total_score=current.total_score,
+    )
+
+
+@router.post("/wechat", response_model=TokenResponse, summary="小程序微信一键登录")
+async def wechat_login(
+    body: WechatLoginRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    """
+    小程序 wx.login 传 code 到后端，后端换 openid 后建号/查号，签发现有 JWT。
+    返回结构与 /login 一致，额外带 is_new 标识首登（前端引导补昵称）。
+    """
+    try:
+        user, token, is_new = await login_by_wechat(
+            db, code=body.code, nick_name=body.nick_name
+        )
+    except WechatLoginError as e:
+        raise HTTPException(status_code=e.code, detail=e.message)
+
+    return TokenResponse(
+        access_token=token,
+        is_new=is_new,
+        user=UserPublic(
+            id=user.id,
+            username=user.username,
+            current_level=user.current_level,
+            total_score=user.total_score,
+        ),
     )

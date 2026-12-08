@@ -48,8 +48,9 @@ def _auth_headers() -> dict[str, str]:
     token = settings.COZE_API_TOKEN
     if not token:
         raise CozeError("COZE_API_TOKEN 未配置。请在 backend/.env 写入 COZE_API_TOKEN=...")
+    clean_token = token.strip().replace("\r", "").replace("\n", "")
     return {
-        "Authorization": f"Bearer {token}",
+        "Authorization": f"Bearer {clean_token}",
         "Content-Type": "application/json",
         "Accept": "application/json",
     }
@@ -116,7 +117,6 @@ class CozeClient:
             payload["conversation_id"] = conversation_id
 
         deadline = time.monotonic() + self.timeout
-
         async with httpx.AsyncClient(timeout=self.timeout, trust_env=False) as http:
             # ── 1. 发起会话 ──
             create = await http.post(
